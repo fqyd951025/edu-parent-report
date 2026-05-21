@@ -1,0 +1,127 @@
+classDiagram
+    class StudentProfile {
+        +string id
+        +string childName
+        +GradeLevel gradeLevel
+        +GradePhase gradePhase
+        +SubjectScore[] subjectScores
+        +QuestionAnswer[] questionAnswers
+        +string createdAt
+    }
+
+    class SubjectScore {
+        +SubjectId subjectId
+        +ScoreLevel score
+    }
+
+    class QuestionAnswer {
+        +string questionId
+        +number answer
+    }
+
+    class DiagnosticReport {
+        +string id
+        +string studentProfileId
+        +string generatedAt
+        +number overallScore
+        +string overallLevel
+        +string overallSummary
+        +SubjectAnalysis[] subjectAnalyses
+        +string[] keyWeaknesses
+        +string[] keySuggestions
+        +WeeklyPlan weeklyPlan
+        +boolean isSample
+        +number sharedCount
+    }
+
+    class SubjectAnalysis {
+        +SubjectId subjectId
+        +ScoreLevel score
+        +string level
+        +string summary
+        +string[] strengths
+        +string[] weaknesses
+        +string[] suggestions
+    }
+
+    class WeeklyPlan {
+        +string weekLabel
+        +DailyTask[] dailyTasks
+        +number totalMinutes
+        +string[] goals
+    }
+
+    class DailyTask {
+        +string day
+        +SubjectId subjectId
+        +string taskName
+        +number duration
+        +string description
+        +string priority
+    }
+
+    class User {
+        +string id
+        +string phone
+        +string nickname
+        +string createdAt
+    }
+
+    class Subscription {
+        +string userId
+        +string status
+        +string expiresAt
+        +string plan
+    }
+
+    class FreeReportUsage {
+        +string deviceId
+        +number usedCount
+        +string lastUsedAt
+    }
+
+    class AIService {
+        +generateReport(profile: StudentProfile) Promise~DiagnosticReport~
+        +generateWeeklyPlan(report: DiagnosticReport, weekNumber: number) Promise~WeeklyPlan~
+    }
+
+    class StorageService {
+        +saveStudentProfile(profile: StudentProfile) void
+        +getStudentProfile(id: string) StudentProfile
+        +saveReport(report: DiagnosticReport) void
+        +getReport(id: string) DiagnosticReport
+        +getReportList() ReportListItem[]
+        +deleteReport(id: string) void
+        +getFreeUsage() FreeReportUsage
+        +incrementFreeUsage() void
+        +canGenerateFreeReport() boolean
+        +getSubscription() Subscription
+        +saveSubscription(sub: Subscription) void
+    }
+
+    class ShareService {
+        +captureReport(elementId: string) Promise~Blob~
+        +generateShareImage(elementId: string, qrUrl: string) Promise~Blob~
+        +downloadImage(blob: Blob, filename: string) void
+    }
+
+    class AuthService {
+        +loginWithPhone(phone: string, code: string) Promise~User~
+        +getCurrentUser() User
+        +logout() void
+        +isLoggedIn() boolean
+    }
+
+    StudentProfile "1" *-- "many" SubjectScore : contains
+    StudentProfile "1" *-- "many" QuestionAnswer : contains
+    DiagnosticReport "1" *-- "many" SubjectAnalysis : contains
+    DiagnosticReport "1" *-- "1" WeeklyPlan : contains
+    WeeklyPlan "1" *-- "many" DailyTask : contains
+    DiagnosticReport "1" --> "1" StudentProfile : references
+    User "1" --> "1" Subscription : has
+    AIService ..> DiagnosticReport : generates
+    StorageService ..> StudentProfile : persists
+    StorageService ..> DiagnosticReport : persists
+    StorageService ..> FreeReportUsage : tracks
+    ShareService ..> DiagnosticReport : captures
+    AuthService ..> User : authenticates

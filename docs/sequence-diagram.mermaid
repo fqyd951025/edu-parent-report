@@ -1,0 +1,57 @@
+sequenceDiagram
+    actor User as 家长
+    participant App as React App
+    participant Form as 信息采集页
+    participant Store as Zustand Store
+    participant AI as AI Service
+    participant LLM as LLM API
+    participant Share as Share Service
+    participant Storage as Storage Service
+
+    User->>App: 访问首页，点击"开始诊断"
+    App->>Form: 跳转到信息采集页
+
+    %% 第1步：基本信息
+    User->>Form: 填写孩子姓名、年级
+    Form->>Store: 保存基本信息到 store
+    Form->>Form: 自动计算 gradePhase
+
+    %% 第2步：各科成绩
+    User->>Form: 评分各科成绩(1-5)
+    Form->>Store: 保存 subjectScores
+
+    %% 第3步：学习习惯
+    User->>Form: 完成学习习惯问卷(8-12题)
+    Form->>Store: 保存 questionAnswers
+
+    %% 报告生成
+    User->>Form: 点击"生成报告"
+    Form->>Store: 组装完整 StudentProfile
+    Store->>Storage: 检查免费报告次数
+    Storage-->>Store: 返回是否可用
+    
+    alt 免费次数已用完
+        Store-->>Form: 提示需订阅
+        Form->>User: 显示订阅引导
+    else 免费次数可用
+        Form->>AI: 调用 generateReport(profile)
+        AI->>AI: 组装 Prompt（含年级段策略）
+        AI->>LLM: POST /chat/completions
+        User->>App: 看到加载动画
+        LLM-->>AI: 返回结构化 JSON
+        AI->>AI: 解析+校验 JSON
+        AI-->>Form: 返回 DiagnosticReport
+        
+        Form->>Storage: saveReport(report)
+        Form->>Storage: incrementFreeUsage()
+        Form->>App: 跳转到报告页
+        App->>User: 展示诊断报告
+    end
+
+    %% 分享流程
+    User->>App: 点击"分享报告"
+    App->>Share: captureReport("report-content")
+    Share->>Share: html2canvas 截图
+    Share->>Share: 添加品牌水印+二维码
+    Share-->>App: 返回图片 Blob
+    App->>User: 预览+下载分享图片
